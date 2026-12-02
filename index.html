@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>EMI Calculator</title>
+<meta name="theme-color" content="#04110f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EMI Calculator">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #04110f;
+    --card: rgba(255,255,255,.05);
+    --line: rgba(255,255,255,.09);
+    --txt: #eaf6f2;
+    --mut: #8fb0a7;
+    --g1: #34d399;
+    --g2: #10b981;
+    --g3: #0f766e;
+    --a1: #fbbf24;
+    --a2: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: "Noto Sans Bengali", "Hind Siliguri", "Kalpurush", "SolaimanLipi", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--txt);
+    background:
+      radial-gradient(900px 480px at 8% -8%, rgba(16,185,129,.30), transparent 60%),
+      radial-gradient(800px 520px at 110% 28%, rgba(245,158,11,.13), transparent 58%),
+      radial-gradient(700px 500px at -10% 95%, rgba(13,148,136,.18), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+    display: flex;
+    justify-content: center;
+    overflow-x: hidden;
+  }
+  .app { width: 100%; max-width: 480px; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+
+  /* ---------- HERO ---------- */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding: calc(20px + env(safe-area-inset-top)) 18px 26px;
+    border-radius: 0 0 30px 30px;
+    background: linear-gradient(135deg, #10b981 0%, #0d9488 42%, #0a4a52 100%);
+    box-shadow: 0 14px 40px rgba(16,185,129,.22);
+  }
+  .hero::before, .hero::after {
+    content: ""; position: absolute; border-radius: 50%; pointer-events: none;
+  }
+  .hero::before { width: 220px; height: 220px; right: -70px; top: -90px; background: radial-gradient(circle, rgba(255,255,255,.28), transparent 68%); }
+  .hero::after { width: 180px; height: 180px; left: -60px; bottom: -90px; background: radial-gradient(circle, rgba(251,191,36,.30), transparent 70%); }
+  .brand { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; }
+  .logo {
+    width: 58px; height: 58px; flex: none; border-radius: 17px;
+    background: linear-gradient(145deg, #0d3b3a, #06201f);
+    border: 1px solid rgba(255,255,255,.25);
+    box-shadow: 0 8px 20px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.25);
+    display: grid; place-items: center;
+  }
+  .brand h1 { font-size: 24px; font-weight: 800; letter-spacing: .3px; line-height: 1.15; text-shadow: 0 2px 10px rgba(0,0,0,.25); }
+  .brand .by { font-size: 12.5px; opacity: .92; margin-top: 3px; }
+  .brand .reg { font-size: 12.5px; font-weight: 700; margin-top: 1px; color: #fde68a; }
+  .rules { position: relative; z-index: 1; display: flex; gap: 7px; flex-wrap: wrap; margin-top: 16px; }
+  .rules span {
+    font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 999px;
+    background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(6px);
+  }
+
+  main { padding: 16px 14px 0; }
+
+  /* ---------- CARDS ---------- */
+  .card {
+    position: relative;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 18px;
+    margin-bottom: 14px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 10px 30px rgba(0,0,0,.28);
+  }
+  .card-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 8px; }
+  .ttl { font-size: 16.5px; font-weight: 700; }
+  .pill {
+    font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+    background: rgba(16,185,129,.16); color: var(--g1); border: 1px solid rgba(52,211,153,.3); white-space: nowrap;
+  }
+  .pill i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--g1); margin-right: 5px; animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
+
+  .field {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(0,0,0,.35);
+    border: 1.5px solid rgba(255,255,255,.12);
+    border-radius: 18px; padding: 6px 12px 6px 16px;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .field:focus-within { border-color: var(--g1); box-shadow: 0 0 0 4px rgba(52,211,153,.14); }
+  .field .cur { font-size: 30px; font-weight: 800; color: var(--g1); }
+  .field input {
+    flex: 1; min-width: 0; background: transparent; border: none; outline: none;
+    color: var(--txt); font-family: inherit; font-size: 34px; font-weight: 800; padding: 8px 0; letter-spacing: .5px;
+  }
+  .field input::placeholder { color: rgba(255,255,255,.18); }
+  .x {
+    width: 34px; height: 34px; flex: none; border-radius: 50%; border: none; cursor: pointer;
+    background: rgba(255,255,255,.1); color: var(--txt); font-size: 15px;
+  }
+  .help { font-size: 12.5px; color: var(--mut); margin: 11px 2px 12px; line-height: 1.5; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: none; font-family: inherit; font-size: 13.5px; font-weight: 700; color: var(--txt);
+    padding: 9px 14px; border-radius: 999px; cursor: pointer;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+    transition: transform .12s, background .2s;
+  }
+  .chip:active { transform: scale(.94); background: rgba(52,211,153,.2); }
+  .err { color: #fca5a5; font-size: 13px; margin-top: 8px; min-height: 0; }
+  .err:empty { display: none; }
+
+  /* ---------- EMPTY ---------- */
+  .empty { text-align: center; padding: 26px 18px; }
+  .empty svg { width: 96px; height: 96px; margin-bottom: 10px; filter: drop-shadow(0 10px 18px rgba(16,185,129,.3)); }
+  .empty h3 { font-size: 17px; margin-bottom: 6px; }
+  .empty p { font-size: 13px; color: var(--mut); line-height: 1.6; }
+  .steps { display: grid; gap: 8px; margin-top: 16px; text-align: left; }
+  .steps div {
+    display: flex; align-items: center; gap: 12px; font-size: 13.5px;
+    background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px;
+  }
+  .steps b {
+    width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%;
+    background: linear-gradient(145deg, var(--g2), var(--g3)); font-size: 12.5px;
+  }
+
+  /* ---------- RESULT HERO CARDS ---------- */
+  .res { overflow: hidden; }
+  .res::after {
+    content: ""; position: absolute; width: 170px; height: 170px; right: -60px; top: -70px; border-radius: 50%; pointer-events: none;
+  }
+  .res-down {
+    background: linear-gradient(145deg, rgba(245,158,11,.26), rgba(245,158,11,.05));
+    border-color: rgba(251,191,36,.38);
+  }
+  .res-down::after { background: radial-gradient(circle, rgba(251,191,36,.28), transparent 70%); }
+  .res-emi {
+    background: linear-gradient(145deg, rgba(16,185,129,.30), rgba(16,185,129,.06));
+    border-color: rgba(52,211,153,.42);
+  }
+  .res-emi::after { background: radial-gradient(circle, rgba(52,211,153,.30), transparent 70%); }
+  .res .lbl { display: flex; align-items: center; gap: 9px; font-size: 14.5px; font-weight: 700; color: #f1f5f3; position: relative; z-index: 1; }
+  .res .ico {
+    width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: 16px;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.14);
+  }
+  .res .big {
+    position: relative; z-index: 1; font-size: 44px; font-weight: 800; letter-spacing: .3px; margin: 12px 0 8px;
+    font-variant-numeric: tabular-nums; line-height: 1.1;
+  }
+  .res-down .big { color: #fde68a; text-shadow: 0 0 28px rgba(251,191,36,.38); }
+  .res-emi .big { color: #a7f3d0; text-shadow: 0 0 28px rgba(52,211,153,.4); }
+  .res .sub { position: relative; z-index: 1; font-size: 13px; color: #cfe3dc; }
+  .tags { position: relative; z-index: 1; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 11px; }
+  .tag { font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.14); }
+  .tag.amber { color: #fde68a; border-color: rgba(251,191,36,.4); }
+  .tag.green { color: #a7f3d0; border-color: rgba(52,211,153,.4); }
+
+  /* ---------- MONTH PICKER ---------- */
+  .stepper { display: flex; align-items: center; gap: 4px; background: rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: 16px; padding: 4px; }
+  .stepper button {
+    width: 40px; height: 40px; border: none; border-radius: 12px; cursor: pointer; font-size: 22px; font-weight: 700; color: var(--txt);
+    background: rgba(255,255,255,.08); transition: transform .12s, background .2s;
+  }
+  .stepper button:active { transform: scale(.9); background: rgba(52,211,153,.3); }
+  .stepper .mv { min-width: 74px; text-align: center; font-size: 16px; font-weight: 800; }
+  .stepper input {
+    width: 40px; background: transparent; border: none; outline: none; text-align: right; color: var(--txt);
+    font-family: inherit; font-size: 18px; font-weight: 800;
+  }
+  .stepper .mv span { font-size: 13px; color: var(--mut); margin-left: 4px; font-weight: 600; }
+  .mgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+  .mc {
+    font-family: inherit; text-align: left; cursor: pointer; color: var(--txt);
+    background: rgba(255,255,255,.045); border: 1.5px solid rgba(255,255,255,.1); border-radius: 16px; padding: 11px 11px 12px;
+    transition: transform .12s, border-color .2s, background .2s;
+  }
+  .mc:active { transform: scale(.95); }
+  .mc small { display: block; font-size: 11.5px; color: var(--mut); margin-bottom: 4px; font-weight: 600; }
+  .mc b { font-size: 14.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .mc.on {
+    border-color: var(--g1); background: linear-gradient(145deg, rgba(16,185,129,.28), rgba(16,185,129,.08));
+    box-shadow: 0 0 0 3px rgba(52,211,153,.14), 0 8px 18px rgba(16,185,129,.18);
+  }
+  .mc.on small { color: #a7f3d0; }
+
+  /* ---------- BREAKDOWN ---------- */
+  .split { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,.07); margin: 4px 0 8px; }
+  .split i { display: block; height: 100%; }
+  .split .s1 { width: 25%; background: linear-gradient(90deg, var(--a2), var(--a1)); }
+  .split .s2 { width: 75%; background: linear-gradient(90deg, var(--g3), var(--g1)); }
+  .split-l { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 14px; }
+  .split-l .a { color: var(--a1); } .split-l .g { color: var(--g1); }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 11px 2px; border-bottom: 1px dashed rgba(255,255,255,.1); font-size: 14px; }
+  .row:last-of-type { border-bottom: none; }
+  .row span:first-child { color: var(--mut); }
+  .row span:last-child { font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+  .row.hl span:first-child { color: var(--txt); font-weight: 700; }
+  .row.hl.a span:last-child { color: #fde68a; }
+  .row.hl.g span:last-child { color: #a7f3d0; }
+
+  /* ---------- ACTIONS ---------- */
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .btn {
+    font-family: inherit; font-size: 14.5px; font-weight: 800; border: none; cursor: pointer; color: #fff;
+    padding: 15px 10px; border-radius: 16px; transition: transform .12s, filter .2s;
+  }
+  .btn:active { transform: scale(.96); filter: brightness(1.15); }
+  .btn.wa { background: linear-gradient(135deg, #22c55e, #15803d); box-shadow: 0 8px 20px rgba(34,197,94,.28); }
+  .btn.cp { background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.16); }
+  .btn.full { grid-column: 1 / -1; background: transparent; border: 1px dashed rgba(255,255,255,.2); color: var(--mut); font-weight: 700; padding: 12px; }
+
+  footer {
+    text-align: center; padding: 10px 14px 6px; font-size: 12.5px; color: var(--mut); line-height: 1.8;
+  }
+  footer b { color: var(--txt); }
+  footer .reg { color: #fde68a; font-weight: 700; }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); transform: translate(-50%, 30px); opacity: 0;
+    background: #0b2623; color: var(--txt); border: 1px solid rgba(52,211,153,.5); padding: 11px 18px; border-radius: 999px;
+    font-size: 13.5px; font-weight: 700; transition: all .3s; pointer-events: none; z-index: 20; box-shadow: 0 10px 30px rgba(0,0,0,.5);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .hidden { display: none !important; }
+  .rise { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .d1 { animation-delay: .04s; } .d2 { animation-delay: .1s; } .d3 { animation-delay: .16s; } .d4 { animation-delay: .22s; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="hero">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+          <rect x="7" y="4" width="26" height="32" rx="6" fill="#f2fbf8"/>
+          <rect x="11" y="8" width="18" height="8" rx="2.5" fill="#0b4f4a"/>
+          <rect x="11" y="19" width="5" height="4.5" rx="1.4" fill="#9fd9c8"/>
+          <rect x="17.5" y="19" width="5" height="4.5" rx="1.4" fill="#9fd9c8"/>
+          <rect x="24" y="19" width="5" height="4.5" rx="1.4" fill="#9fd9c8"/>
+          <rect x="11" y="25.5" width="5" height="4.5" rx="1.4" fill="#9fd9c8"/>
+          <rect x="17.5" y="25.5" width="5" height="4.5" rx="1.4" fill="#9fd9c8"/>
+          <rect x="24" y="25.5" width="5" height="10" rx="1.4" fill="#f59e0b" transform="translate(0,-5)"/>
+          <circle cx="32" cy="8" r="7" fill="#fbbf24"/>
+          <text x="32" y="11.4" text-anchor="middle" font-size="9.5" font-weight="800" fill="#7c3f00" font-family="Arial, sans-serif">%</text>
+        </svg>
+      </div>
+      <div>
+        <h1>EMI Calculator</h1>
+        <div class="by">Made By Habibul Bashar</div>
+        <div class="reg">®My Telecome</div>
+      </div>
+    </div>
+    <div class="rules">
+      <span>+৯% লাভ</span>
+      <span>২৫% ডাউন পেমেন্ট</span>
+      <span>৫০০-এ রাউন্ড</span>
+      <span>বাকিটা মাসিক কিস্তি</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card rise">
+      <div class="card-h">
+        <span class="ttl">পণ্যের প্রাইজ লিখুন</span>
+        <span class="pill"><i></i>সাথে সাথে হিসাব</span>
+      </div>
+      <div class="field">
+        <span class="cur">৳</span>
+        <input type="text" id="price" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="পণ্যের প্রাইজ">
+        <button class="x hidden" id="clr" type="button" aria-label="মুছুন">✕</button>
+      </div>
+      <p class="help">শুধু প্রাইজ লিখুন — লাভ, ডাউন পেমেন্ট ও কিস্তি অটোমেটিক বের হবে।</p>
+      <div class="chips" id="chips"></div>
+      <div class="err" id="err"></div>
+    </section>
+
+    <section class="card empty rise d1" id="empty">
+      <svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
+        <rect x="14" y="8" width="60" height="78" rx="14" fill="#eaf6f2"/>
+        <rect x="23" y="17" width="42" height="18" rx="6" fill="#0b4f4a"/>
+        <rect x="23" y="42" width="11" height="10" rx="3" fill="#9fd9c8"/>
+        <rect x="38.5" y="42" width="11" height="10" rx="3" fill="#9fd9c8"/>
+        <rect x="54" y="42" width="11" height="10" rx="3" fill="#9fd9c8"/>
+        <rect x="23" y="57" width="11" height="10" rx="3" fill="#9fd9c8"/>
+        <rect x="38.5" y="57" width="11" height="10" rx="3" fill="#9fd9c8"/>
+        <rect x="54" y="57" width="11" height="24" rx="3" fill="#f59e0b"/>
+        <rect x="23" y="72" width="11" height="9" rx="3" fill="#9fd9c8"/>
+        <rect x="38.5" y="72" width="11" height="9" rx="3" fill="#9fd9c8"/>
+        <circle cx="72" cy="20" r="15" fill="#fbbf24"/>
+        <text x="72" y="26.5" text-anchor="middle" font-size="18" font-weight="800" fill="#7c3f00" font-family="Arial, sans-serif">%</text>
+      </svg>
+      <h3>প্রাইজ লিখলেই হিসাব শুরু</h3>
+      <p>উপরের ঘরে পণ্যের দাম লিখুন বা নিচের কুইক বাটন থেকে বেছে নিন।</p>
+      <div class="steps">
+        <div><b>১</b>প্রাইজের সাথে ৯% লাভ যোগ হয়</div>
+        <div><b>২</b>মোট টাকার ২৫% ডাউন পেমেন্ট বের হয়</div>
+        <div><b>৩</b>ডাউন পেমেন্ট ৫০০-এর ঘরে রাউন্ড হয়</div>
+        <div><b>৪</b>বাকি টাকা মাস দিয়ে ভাগ হয়ে কিস্তি আসে</div>
+      </div>
+    </section>
+
+    <div id="result" class="hidden">
+      <section class="card res res-down rise">
+        <div class="lbl"><span class="ico">💰</span>ডাউন পেমেন্ট (রাউন্ড)</div>
+        <div class="big" id="vRound">৳ 0</div>
+        <div class="sub">মূল ২৫%: <b id="vDown">৳ 0</b></div>
+        <div class="tags"><span class="tag amber" id="vExtra">+৳ 0 রাউন্ড</span></div>
+      </section>
+
+      <section class="card res res-emi rise d1">
+        <div class="lbl"><span class="ico">📅</span><span>মাসিক কিস্তি (<span id="vM1">6</span> মাস)</span></div>
+        <div class="big" id="vEmi">৳ 0</div>
+        <div class="sub">বাকি ৭৫%: <b id="vRemain">৳ 0</b></div>
+        <div class="tags"><span class="tag green">রাউন্ড হিসাব বাদ</span></div>
+      </section>
+
+      <section class="card rise d2">
+        <div class="card-h">
+          <div>
+            <div class="ttl">কিস্তির মেয়াদ (মাস)</div>
+            <div style="font-size:12px;color:var(--mut);margin-top:3px">যেকোনো মাস বেছে নিন বা +/− চাপুন</div>
+          </div>
+          <div class="stepper">
+            <button type="button" id="mMinus" aria-label="কমান">−</button>
+            <div class="mv"><input type="text" id="mInput" inputmode="numeric" value="6" aria-label="মাস"><span>মাস</span></div>
+            <button type="button" id="mPlus" aria-label="বাড়ান">+</button>
+          </div>
+        </div>
+        <div class="mgrid" id="mgrid"></div>
+      </section>
+
+      <section class="card rise d3">
+        <div class="card-h"><span class="ttl">পুরো হিসাব</span></div>
+        <div class="split"><i class="s1"></i><i class="s2"></i></div>
+        <div class="split-l"><span class="a">ডাউন পেমেন্ট ২৫%</span><span class="g">কিস্তিতে ৭৫%</span></div>
+        <div class="row"><span>মূল প্রাইজ</span><span id="bPrice"></span></div>
+        <div class="row"><span>৯% লাভ</span><span id="bProfit"></span></div>
+        <div class="row"><span>মোট টাকা</span><span id="bTotal"></span></div>
+        <div class="row"><span>২৫% ডাউন পেমেন্ট (মূল)</span><span id="bDown"></span></div>
+        <div class="row hl a"><span>ডাউন পেমেন্ট (রাউন্ড)</span><span id="bRound"></span></div>
+        <div class="row"><span>বাকি টাকা (মোট − মূল ২৫%)</span><span id="bRemain"></span></div>
+        <div class="row hl g"><span>মাসিক কিস্তি (<span id="bM">6</span> মাস)</span><span id="bEmi"></span></div>
+      </section>
+
+      <div class="actions rise d4">
+        <button class="btn wa" type="button" id="btnWa">WhatsApp-এ পাঠান</button>
+        <button class="btn cp" type="button" id="btnCp">হিসাব কপি করুন</button>
+        <button class="btn full" type="button" id="btnReset">নতুন হিসাব করুন</button>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <b>EMI Calculator</b><br>
+    Made By Habibul Bashar<br>
+    <span class="reg">®My Telecome</span>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var BN = ["০","১","২","৩","৪","৫","৬","৭","৮","৯"];
+  function toEn(s) {
+    return String(s).replace(/[০-৯]/g, function (d) { return String(d.charCodeAt(0) - 2534); });
+  }
+  function toBn(s) {
+    return String(s).replace(/[0-9]/g, function (d) { return BN[Number(d)]; });
+  }
+
+  /* ---------- নির্ভুল হিসাব: BigInt ----------
+     ইউনিট: ১ টাকা = 1,000,000 ইউনিট (১ পয়সা = 10,000 ইউনিট) */
+  var U = 1000000n;
+  var STEP = 500n * U;
+  var MAX_CENTS = 100000000000n; // ১০০ কোটি টাকা
+
+  function groupBD(intStr) {
+    if (intStr.length <= 3) return intStr;
+    var last3 = intStr.slice(-3);
+    var rest = intStr.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",");
+    return rest + "," + last3;
+  }
+  function fmtCents(cents) {
+    var whole = cents / 100n, frac = cents % 100n;
+    var s = groupBD(whole.toString());
+    if (frac !== 0n) {
+      var f = frac.toString();
+      if (f.length < 2) f = "0" + f;
+      s += "." + f;
+    }
+    return "৳ " + s;
+  }
+  function money(units) { return fmtCents((units + 5000n) / 10000n); }
+
+  function parsePrice(raw) {
+    var s = toEn(raw).replace(/[,\s৳]/g, "");
+    if (!/^\d+(\.\d{0,2})?$/.test(s)) return null;
+    var p = s.split("."), fr = p[1] || "";
+    while (fr.length < 2) fr += "0";
+    return BigInt(p[0]) * 100n + BigInt(fr);
+  }
+  function emiUnits(remainU, m) {
+    var den = m * 10000n;
+    var cents = (remainU * 2n + den) / (2n * den);
+    return cents * 10000n;
+  }
+  function compute(priceCents) {
+    var priceU = priceCents * 10000n;
+    var totalU = priceCents * 10900n;     // প্রাইজ × ১.০৯
+    var profitU = totalU - priceU;        // ৯% লাভ
+    var downU = totalU / 4n;              // মূল ২৫%
+    var roundU = ((downU + STEP - 1n) / STEP) * STEP; // ৫০০-এর পরের পূর্ণ সংখ্যা
+    var remainU = totalU - downU;         // বাকি ৭৫% (রাউন্ড ছাড়া)
+    return { priceU: priceU, totalU: totalU, profitU: profitU, downU: downU, roundU: roundU, remainU: remainU };
+  }
+
+  /* ---------- DOM ---------- */
+  function $(id) { return document.getElementById(id); }
+  var priceEl = $("price"), clrEl = $("clr"), errEl = $("err"), emptyEl = $("empty"), resEl = $("result");
+  var mInput = $("mInput"), mgrid = $("mgrid"), toastEl = $("toast");
+  var months = 6;
+  var cur = null; // সর্বশেষ হিসাব
+
+  /* কুইক প্রাইজ বাটন */
+  var QUICK = [10000, 15000, 20000, 25000, 30000, 40000, 50000, 75000, 100000];
+  var chipsEl = $("chips"), ch = "";
+  QUICK.forEach(function (v) {
+    ch += '<button type="button" class="chip" data-v="' + v + '">৳ ' + groupBD(String(v)) + "</button>";
+  });
+  chipsEl.innerHTML = ch;
+
+  function buzz() { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} }
+  var toastT = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { toastEl.classList.remove("show"); }, 1800);
+  }
+
+  /* সংখ্যা গোনার অ্যানিমেশন (শেষে সবসময় নির্ভুল মান বসে) */
+  function tween(el, toUnits) {
+    var to = Number((toUnits + 5000n) / 10000n) / 100;
+    var from = typeof el._v === "number" ? el._v : 0;
+    if (el._raf) cancelAnimationFrame(el._raf);
+    var t0 = performance.now(), dur = 520;
+    function step(t) {
+      var p = Math.min(1, (t - t0) / dur);
+      if (p < 1) {
+        var e = 1 - Math.pow(1 - p, 3);
+        el.textContent = "৳ " + groupBD(String(Math.round(from + (to - from) * e)));
+        el._raf = requestAnimationFrame(step);
+      } else {
+        el.textContent = money(toUnits);
+      }
+    }
+    el._v = to;
+    el._raf = requestAnimationFrame(step);
+    // ব্যাকগ্রাউন্ডে অ্যানিমেশন থেমে গেলেও যেন সঠিক মান বসে
+    clearTimeout(el._tm);
+    el._tm = setTimeout(function () {
+      if (el._raf) cancelAnimationFrame(el._raf);
+      el.textContent = money(toUnits);
+    }, dur + 80);
+  }
+
+  function setText(id, v) { $(id).textContent = v; }
+
+  function renderMonths() {
+    var list = [], i;
+    for (i = 1; i <= 12; i++) list.push(i);
+    if (months > 12) list.push(months);
+    var h = "";
+    for (i = 0; i < list.length; i++) {
+      var m = list[i];
+      h += '<button type="button" class="mc' + (m === months ? " on" : "") + '" data-m="' + m + '">' +
+           "<small>" + m + " মাস</small><b>" + money(emiUnits(cur.remainU, BigInt(m))) + "</b></button>";
+    }
+    mgrid.innerHTML = h;
+  }
+
+  function renderResult(animate) {
+    var c = cur, mB = BigInt(months);
+    var emi = emiUnits(c.remainU, mB);
+    var extra = c.roundU - c.downU;
+
+    if (animate) {
+      tween($("vRound"), c.roundU);
+      tween($("vEmi"), emi);
+    } else {
+      $("vRound").textContent = money(c.roundU);
+      $("vEmi").textContent = money(emi);
+      $("vRound")._v = Number((c.roundU + 5000n) / 10000n) / 100;
+      $("vEmi")._v = Number((emi + 5000n) / 10000n) / 100;
+    }
+    setText("vDown", money(c.downU));
+    setText("vExtra", extra === 0n ? "রাউন্ড লাগেনি" : "+" + money(extra) + " রাউন্ড");
+    setText("vM1", String(months));
+    setText("vRemain", money(c.remainU));
+
+    setText("bPrice", money(c.priceU));
+    setText("bProfit", "+ " + money(c.profitU));
+    setText("bTotal", money(c.totalU));
+    setText("bDown", money(c.downU));
+    setText("bRound", money(c.roundU));
+    setText("bRemain", money(c.remainU));
+    setText("bM", String(months));
+    setText("bEmi", money(emi));
+
+    mInput.value = String(months);
+    renderMonths();
+  }
+
+  function showError(msg) {
+    errEl.textContent = msg;
+    resEl.classList.add("hidden");
+    emptyEl.classList.add("hidden");
+    cur = null;
+  }
+
+  function calc(animate) {
+    errEl.textContent = "";
+    var raw = priceEl.value.trim();
+    clrEl.classList.toggle("hidden", raw === "");
+    if (raw === "") {
+      cur = null;
+      resEl.classList.add("hidden");
+      emptyEl.classList.remove("hidden");
+      return;
+    }
+    var pc = parsePrice(raw);
+    if (pc === null) return showError("সঠিক সংখ্যা লিখুন (সর্বোচ্চ ২ দশমিক)।");
+    if (pc <= 0n) return showError("প্রাইজ ০ এর বেশি হতে হবে।");
+    if (pc > MAX_CENTS) return showError("প্রাইজ অনেক বেশি হয়ে গেছে।");
+    cur = compute(pc);
+    emptyEl.classList.add("hidden");
+    resEl.classList.remove("hidden");
+    renderResult(animate !== false);
+  }
+
+  function setMonths(m) {
+    if (!(m >= 1)) m = 1;
+    if (m > 120) m = 120;
+    months = m;
+    if (cur) renderResult(true);
+    else mInput.value = String(months);
+  }
+
+  /* ---------- ইভেন্ট ---------- */
+  priceEl.addEventListener("input", function () {
+    var v = toEn(priceEl.value).replace(/[^0-9.]/g, "");
+    var d = v.indexOf(".");
+    if (d !== -1) v = v.slice(0, d + 1) + v.slice(d + 1).replace(/\./g, "");
+    priceEl.value = v;
+    calc(true);
+  });
+  clrEl.addEventListener("click", function () {
+    priceEl.value = ""; calc(); priceEl.focus(); buzz();
+  });
+  chipsEl.addEventListener("click", function (e) {
+    var t = e.target; if (!t || !t.getAttribute) return;
+    var v = t.getAttribute("data-v");
+    if (v) { priceEl.value = v; calc(true); buzz(); }
+  });
+  mgrid.addEventListener("click", function (e) {
+    var t = e.target;
+    while (t && t !== mgrid && !(t.getAttribute && t.getAttribute("data-m"))) t = t.parentNode;
+    if (t && t.getAttribute && t.getAttribute("data-m")) { setMonths(Number(t.getAttribute("data-m"))); buzz(); }
+  });
+  $("mMinus").addEventListener("click", function () { setMonths(months - 1); buzz(); });
+  $("mPlus").addEventListener("click", function () { setMonths(months + 1); buzz(); });
+  mInput.addEventListener("input", function () {
+    var v = toEn(mInput.value).replace(/[^0-9]/g, "");
+    mInput.value = v;
+    if (v !== "") setMonths(Number(v));
+  });
+  mInput.addEventListener("blur", function () { mInput.value = String(months); });
+
+  function summary() {
+    var c = cur, emi = emiUnits(c.remainU, BigInt(months));
+    return "📱 EMI হিসাব\n" +
+      "━━━━━━━━━━━━\n" +
+      "প্রাইজ: " + money(c.priceU) + "\n" +
+      "৯% লাভসহ মোট: " + money(c.totalU) + "\n" +
+      "ডাউন পেমেন্ট: " + money(c.roundU) + "\n" +
+      "বাকি টাকা: " + money(c.remainU) + "\n" +
+      "মাসিক কিস্তি (" + months + " মাস): " + money(emi) + "\n" +
+      "━━━━━━━━━━━━\n" +
+      "®My Telecome";
+  }
+  function copyText(t) {
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      toast(ok ? "হিসাব কপি হয়েছে ✓" : "কপি করা যায়নি");
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function () { toast("হিসাব কপি হয়েছে ✓"); }, fallback);
+    } else fallback();
+  }
+  $("btnCp").addEventListener("click", function () { if (cur) { copyText(summary()); buzz(); } });
+  $("btnWa").addEventListener("click", function () {
+    if (!cur) return;
+    window.location.href = "https://wa.me/?text=" + encodeURIComponent(summary());
+  });
+  $("btnReset").addEventListener("click", function () {
+    priceEl.value = ""; months = 6; mInput.value = "6"; calc();
+    window.scrollTo({ top: 0, behavior: "smooth" }); priceEl.focus();
+  });
+
+  calc(false);
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
